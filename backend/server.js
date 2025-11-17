@@ -20,7 +20,6 @@ const storage = multer.diskStorage({
     cb(null, uploadsDir);
   },
   filename: function (req, file, cb) {
-    // Use student name and timestamp for filename if provided
     const studentName = req.body.student ? req.body.student.replace(/\s+/g, '_') : 'unknown';
     const timestamp = Date.now();
     const ext = path.extname(file.originalname) || '.webm';
@@ -33,24 +32,24 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-// MongoDB Connection
+// ------------------ MongoDB Connection ------------------
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/quizDB';
+console.log('Using Mongo URI from env?', !!process.env.MONGO_URI);
 
 mongoose.connect(MONGO_URI)
-  .then(() => console.log('Connected to MongoDB'))
+  .then(() => console.log('Connected to MongoDB (mongoose.connect)'))
   .catch(err => {
-    console.error('MongoDB connection error:', err);
+    console.error('MongoDB connection error (mongoose.connect):', err);
     process.exit(1);
   });
 
-
 const db = mongoose.connection;
-db.on('error', console.error.bind(console, 'MongoDB connection error:'));
+db.on('error', console.error.bind(console, 'MongoDB connection error (db.on):'));
 db.once('open', () => {
-  console.log('Connected to MongoDB');
+  console.log('MongoDB connection opened (db.once open)');
 });
 
-// Student Response Schema & Model
+// ------------------ Schema & Model ------------------
 const studentResponseSchema = new mongoose.Schema({
   studentName: String,
   answers: [String],
@@ -66,7 +65,7 @@ const studentResponseSchema = new mongoose.Schema({
 
 const StudentResponse = mongoose.model('StudentResponse', studentResponseSchema);
 
-// Quiz Questions
+// ------------------ Quiz Questions ------------------
 const questions = [
   {
     question: "What is the capital of France?",
@@ -96,15 +95,14 @@ const questions = [
 
 let scores = {};
 
-// Serve static files from frontend folder
+// ------------------ Static Files ------------------
 app.use(express.static(path.join(__dirname, '../frontend')));
 
-// ---- ADD: Upload Endpoint ----
+// Upload Endpoint
 app.post('/upload', upload.single('video'), (req, res) => {
   if (!req.file) {
     return res.status(400).send('No file uploaded.');
   }
-  // Student name is available in req.body.student
   console.log(`Received video from: ${req.body.student || 'unknown'} (${req.file.filename})`);
   res.status(200).send('Video uploaded successfully.');
 });
@@ -122,7 +120,7 @@ app.get('/', (req, res) => {
   res.redirect('/student');
 });
 
-// Optional: View all saved responses (for testing)
+// API: view results
 app.get('/api/results', async (req, res) => {
   const results = await StudentResponse.find({});
   res.json(results);
@@ -132,6 +130,7 @@ function sendAllQuestions(socket) {
   socket.emit('questions', questions);
 }
 
+// ------------------ Socket.IO ------------------
 io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
 
@@ -155,7 +154,6 @@ io.on('connection', (socket) => {
     const percentage = Math.round((correctCount / total) * 100);
     const passed = percentage >= 40;
 
-    // Save to MongoDB
     const response = new StudentResponse({
       studentName: name,
       answers,
@@ -163,7 +161,7 @@ io.on('connection', (socket) => {
       totalQuestions: total,
       percentage,
       passed,
-      submittedAt: Date.now() // Automatically handled by Mongoose
+      submittedAt: Date.now()
     });
 
     response.save()
@@ -177,7 +175,7 @@ io.on('connection', (socket) => {
             userAnswer: answers[idx],
             explanation: q.explanation
           })),
-          submittedAt: response.submittedAt // Send raw timestamp
+          submittedAt: response.submittedAt
         });
       })
       .catch(err => console.error("Failed to save submission:", err));
@@ -208,9 +206,9 @@ io.on('connection', (socket) => {
   });
 });
 
+// ------------------ Start Server ------------------
 const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
-
