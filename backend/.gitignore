@@ -1,0 +1,14 @@
+# Node modules
+node_modules
+**/node_modules
+
+# Env files
+.env
+
+# Uploads folder
+uploads
+backend/uploads
+
+# OS files
+.DS_Store
+Thumbs.db
