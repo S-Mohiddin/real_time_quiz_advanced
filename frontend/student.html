@@ -1,11 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Interactive Quiz - Student</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Premium Real-Time Quiz - Student</title>
+  <!-- Google Fonts: Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="student.css">
 </head>
+
 <body>
   <div class="floating-particles">
     <div class="particle"></div>
@@ -19,12 +25,16 @@
       <div class="quiz-icon">🎯</div>
       <h1>Welcome to the Quiz</h1>
       <div class="instructions">
-        <p><strong>📋 Instructions:</strong></p>
+        <p><strong>📋 Instructions & Important Notes:</strong></p>
         <ul>
-          <li>Each question has a time limit</li>
-          <li>Once you submit an answer, you can't change it</li>
-          <li>Your score will be updated in real-time</li>
-          <li>Wait for the host to start the quiz</li>
+          <li>Each question has a time limit.</li>
+          <li>Once you submit an answer, you can't change it.</li>
+          <li>The <strong>"Submit"</strong> and <strong>"Summary"</strong> buttons will intelligently appear only when
+            you reach the <strong>last question</strong>.</li>
+          <li>Make sure to give the browser <strong>Camera & Screen Recording Permissions</strong> when prompted, or the
+            quiz will not process correctly.</li>
+          <li>Recorded videos are automatically saved securely upon test submission.</li>
+          <li>Scroll down to Enter <strong>Name</strong> and <strong>start Quiz</strong></li>
         </ul>
       </div>
 
@@ -73,11 +83,11 @@
   <div id="recording-status" style="text-align:center;margin-top:20px;color:green;"></div>
 
   <!-- Load face-api.js (Browser-friendly version) -->
-<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 
-<!-- Load Socket.IO client -->
-<script src="/socket.io/socket.io.js"></script>
+  <!-- Load Socket.IO client -->
+  <script src="/socket.io/socket.io.js"></script>
 
-<!-- Your custom JavaScript -->
-<script src="student.js"></script>
+  <!-- Your custom JavaScript -->
+  <script src="student.js"></script>
 </body>

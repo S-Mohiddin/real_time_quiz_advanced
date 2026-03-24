@@ -230,7 +230,20 @@ function highlightSelectedOption(selectedBtn) {
 
 function updateNavButtons(totalQuestions) {
     const nextBtn = document.getElementById('nextBtn');
-    if (nextBtn) nextBtn.disabled = currentQuestionIndex === totalQuestions - 1;
+    const summaryBtn = document.getElementById('summaryBtn');
+    const submitTestBtn = document.getElementById('submitTestBtn');
+    
+    // Disable next button on last question
+    if (nextBtn) {
+        nextBtn.disabled = currentQuestionIndex === totalQuestions - 1;
+        // Optionally hide the next button on last question
+        nextBtn.style.display = currentQuestionIndex === totalQuestions - 1 ? 'none' : 'inline-block';
+    }
+
+    // Show Summary and Submit buttons ONLY on the last question
+    const isLastQuestion = currentQuestionIndex === totalQuestions - 1;
+    if (summaryBtn) summaryBtn.style.display = isLastQuestion ? 'inline-block' : 'none';
+    if (submitTestBtn) submitTestBtn.style.display = isLastQuestion ? 'inline-block' : 'none';
 }
 
 function updateProgress(current, total) {
@@ -284,11 +297,11 @@ function showFinalResults(submittedAt) {
         const yourAnswer = answeredAnswers[i];
         const isCorrect = yourAnswer === q.correctAnswer;
         resultDiv.innerHTML += `
-            <div style="margin-bottom: 15px; border: 1px solid #ccc; padding: 10px; border-radius: 8px;">
-                <p><strong>Q${i + 1}:</strong> ${q.question}</p>
-                <p><strong>Your Answer:</strong> ${yourAnswer || '<em>No Answer</em>'}</p>
-                <p><strong>Correct Answer:</strong> ${q.correctAnswer}</p>
-                <p><strong>Explanation:</strong> ${q.explanation}</p>
+            <div style="margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1); background: rgba(30, 41, 59, 0.5); padding: 20px; border-radius: 16px; text-align: left;">
+                <p style="color: #f8fafc; font-size: 1.1rem; margin-bottom: 10px;"><strong>Q${i + 1}:</strong> ${q.question}</p>
+                <p style="color: ${isCorrect ? '#34d399' : '#f87171'}; margin-bottom: 5px;"><strong>Your Answer:</strong> ${yourAnswer || '<em>No Answer</em>'}</p>
+                <p style="color: #38bdf8; margin-bottom: 5px;"><strong>Correct Answer:</strong> ${q.correctAnswer}</p>
+                <p style="color: #94a3b8; font-size: 0.95rem;"><strong>Explanation:</strong> ${q.explanation}</p>
             </div>
         `;
     });

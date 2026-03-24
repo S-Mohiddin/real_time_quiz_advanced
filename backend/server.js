@@ -1,3 +1,4 @@
+require("dotenv").config();
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -7,6 +8,26 @@ const mongoose = require('mongoose');
 // ---- ADD Multer for Uploads ----
 const multer = require('multer');
 const fs = require('fs');
+
+// ---- ADD Cloudinary for Cloud Storage ----
+const cloudinary = require('cloudinary').v2;
+
+cloudinary.config({ 
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME, 
+  api_key: process.env.CLOUDINARY_API_KEY, 
+  api_secret: process.env.CLOUDINARY_API_SECRET 
+});
+
+// ---- ADD Nodemailer for Emails ----
+const nodemailer = require('nodemailer');
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail', // You can change this or use host/port for other providers
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
+});
 
 // Make sure uploads directory exists
 const uploadsDir = path.join(__dirname, 'uploads');
@@ -99,11 +120,32 @@ let scores = {};
 app.use(express.static(path.join(__dirname, '../frontend')));
 
 // Upload Endpoint
-app.post('/upload', upload.single('video'), (req, res) => {
+app.post('/upload', upload.single('video'), async (req, res) => {
   if (!req.file) {
     return res.status(400).send('No file uploaded.');
   }
+
   console.log(`Received video from: ${req.body.student || 'unknown'} (${req.file.filename})`);
+  
+  // Option A: File is already saved to local /uploads/ directory securely.
+  // Now, mirror the upload to Cloudinary for permanent storage across server restarts.
+  try {
+    if (process.env.CLOUDINARY_CLOUD_NAME) {
+        console.log("Uploading to Cloudinary...");
+        const result = await cloudinary.uploader.upload(req.file.path, {
+            resource_type: "video",
+            folder: "quiz_uploads",
+            public_id: req.file.filename.split('.')[0]
+        });
+        console.log(`Cloudinary Upload Success: ${result.secure_url}`);
+    } else {
+        console.log("CLOUDINARY_CLOUD_NAME not set. Only saved locally.");
+    }
+  } catch (error) {
+    console.error("Cloudinary Upload Error:", error);
+    // Ignore Cloudinary error since local file is securely saved.
+  }
+
   res.status(200).send('Video uploaded successfully.');
 });
 
@@ -177,6 +219,24 @@ io.on('connection', (socket) => {
           })),
           submittedAt: response.submittedAt
         });
+
+        // Send email notification to teacher/admin
+        if (process.env.EMAIL_USER && process.env.EMAIL_PASS && process.env.EMAIL_RECEIVER) {
+          const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: process.env.EMAIL_RECEIVER,
+            subject: `Quiz Submission: ${name}`,
+            text: `Student ${name} has submitted the quiz.\n\nScore: ${correctCount}/${total} (${percentage}%)\nResult: ${passed ? 'Passed' : 'Failed'}\nTime: ${new Date(response.submittedAt).toLocaleString()}`
+          };
+          
+          transporter.sendMail(mailOptions, (error, info) => {
+            if (error) {
+              console.error("Error sending email notification:", error);
+            } else {
+              console.log("Email notification sent:", info.response);
+            }
+          });
+        }
       })
       .catch(err => console.error("Failed to save submission:", err));
 
@@ -211,4 +271,5 @@ const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  console.log(`Server running at http://localhost:${PORT}`);
 });
